@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gingerbread Memory Grid</title>
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --bg-warm: #1a1412;
+      --panel-bg: #151b28;
+      --panel-border: #2c364b;
+      --gingerbread: #c67d3b;
+      --gingerbread-dark: #8c4f1d;
+      --gold: #fbbf24;
+      --gold-soft: rgba(251, 191, 36, 0.2);
+      --emerald: #10b981;
+      --crimson: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 50% 0%, #2a1c17 0%, #0d121d 60%, #070a11 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 14px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #b86f32, #783f12);
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(28, 36, 52, 0.85);
+      border: 1px solid var(--panel-border);
+      color: #e2e8f0;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+      background: #334155;
+    }
+
+    /* Round Progress Card */
+    .progress-card {
+      background: rgba(21, 27, 40, 0.9);
+      border: 1.5px solid rgba(198, 125, 59, 0.4);
+      border-radius: 16px;
+      padding: 11px 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .round-label {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .turn-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      transition: all 0.2s ease;
+    }
+
+    .turn-pill.watching {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--gold);
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+
+    .turn-pill.playing {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .turn-pill.error {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+
+    .pips-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pip {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      transition: all 0.25s ease;
+    }
+
+    .pip.done {
+      background: var(--emerald);
+      border-color: #34d399;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
+    }
+
+    .pip.current {
+      background: var(--gold);
+      border-color: #fde68a;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.75);
+    }
+
+    /* 3x3 Holiday Memory Grid */
+    .grid-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .tile-grid {
+      width: 100%;
+      max-width: 390px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 12px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(44, 29, 22, 0.85) 0%, rgba(19, 25, 38, 0.95) 100%);
+      border: 2px solid rgba(198, 125, 59, 0.45);
+      box-shadow:
+        0 14px 32px rgba(0, 0, 0, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .holiday-tile {
+      aspect-ratio: 1 / 1;
+      min-height: 84px;
+      border-radius: 16px;
+      background: linear-gradient(160deg, #1e2738 0%, #111724 100%);
+      border: 2px solid #2e3b52;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 4px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.11s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .holiday-tile:disabled {
+      cursor: default;
+    }
+
+    .tile-emoji {
+      font-size: clamp(28px, 8vw, 36px);
+      line-height: 1;
+      transition: transform 0.12s ease;
+      pointer-events: none;
+    }
+
+    .tile-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      pointer-events: none;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    /* Lit / Active Tile State */
+    .holiday-tile.lit {
+      transform: scale(1.05);
+      background: radial-gradient(circle at 50% 35%, var(--tile-glow, #fbbf24) 0%, #1e293b 95%);
+      border-color: #ffffff;
+      box-shadow:
+        0 0 24px var(--tile-glow, rgba(251, 191, 36, 0.9)),
+        0 0 8px #ffffff,
+        inset 0 0 14px rgba(255, 255, 255, 0.55);
+      z-index: 3;
+    }
+
+    .holiday-tile.lit .tile-emoji {
+      transform: scale(1.14);
+    }
+
+    .holiday-tile.lit .tile-label {
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Grid Shake on Wrong Tap */
+    @keyframes gridShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-9px); }
+      40% { transform: translateX(9px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .shake {
+      animation: gridShake 0.42s ease-in-out;
+    }
+
+    /* Status & Primary Action */
+    .status-text {
+      min-height: 22px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      color: #cbd5e1;
+      padding: 0 6px;
+    }
+
+    .status-text.error {
+      color: #fca5a5;
+    }
+
+    .status-text.success {
+      color: #6ee7b7;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .primary-btn {
+      min-height: 52px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+      color: #0b0f19;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .secondary-btn {
+      min-height: 52px;
+      padding: 0 14px;
+      border-radius: 16px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1.5px solid var(--panel-border);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .secondary-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 14, 0.86);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #172033 0%, #0c1220 100%);
+      border: 2px solid var(--gold);
+      border-radius: 24px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78), 0 0 36px rgba(251, 191, 36, 0.25);
+    }
+
+    @keyframes popReveal {
+      0% { transform: scale(0.86); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop-reveal {
+      animation: popReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .win-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .secret-box {
+      background: #050811;
+      border: 2px dashed var(--gold);
+      border-radius: 16px;
+      padding: 16px 12px;
+      margin: 14px 0;
+      text-align: center;
+    }
+
+    .secret-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .secret-word {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      word-break: break-all;
+      user-select: all;
+      -webkit-user-select: all;
+    }
+
+    .copy-big-btn {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #04130d;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.35);
+    }
+
+    .copy-big-btn:active {
+      transform: scale(0.98);
+    }
+
+    .copy-big-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .secondary-close-btn {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 10px;
+      border-radius: 12px;
+      background: transparent;
+      border: 1px solid #334155;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Organizer Form Elements */
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 12px;
+      background: #070b14;
+      border: 1.5px solid #2d3b55;
+      color: #fff;
+      padding: 8px 11px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--gold);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .setup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-gold {
+      min-height: 48px;
+      border-radius: 12px;
+      border: none;
+      background: var(--gold);
+      color: #090d16;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      padding: 0 10px;
+    }
+
+    .btn-slate {
+      min-height: 48px;
+      border-radius: 12px;
+      background: #1e293b;
+      border: 1px solid #3b4c6b;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 10px;
+    }
+
+    .link-output-box {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 12px;
+      background: #060911;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .link-output-box.over-limit {
+      border-color: rgba(239, 68, 68, 0.75);
+      background: rgba(69, 10, 10, 0.35);
+    }
+
+    .char-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-bottom: 7px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .char-badge.over {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+
+    /* Confetti Layer */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 150;
+    }
+
+    @media (max-width: 350px) {
+      .brand-title { font-size: 14px; }
+      .holiday-tile { min-height: 76px; }
+      .secret-word { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand" id="brand-tap-target" title="Gingerbread Memory Grid">
+        <div class="brand-badge">🍪</div>
+        <div>
+          <h1 class="brand-title">GINGERBREAD MEMORY GRID</h1>
+          <div class="brand-sub">North Pole Pattern Lock</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="sound-toggle-btn" aria-label="Toggle Sound" title="Sound On/Off">
+          🔊
+        </button>
+        <button type="button" class="icon-btn" id="open-setup-btn" aria-label="Organizer Setup" title="Organizer Setup">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Round Progress & Turn Indicator -->
+    <section class="progress-card" aria-label="Round Progress">
+      <div class="progress-top">
+        <span class="round-label" id="round-label">Round 1 of 7</span>
+        <span class="turn-pill" id="turn-pill">Ready to Start</span>
+      </div>
+      <div class="pips-row" id="pips-row"></div>
+    </section>
+
+    <!-- 3x3 Interactive Holiday Tile Grid -->
+    <main class="grid-stage">
+      <div class="tile-grid" id="tile-grid" role="group" aria-label="Holiday Memory Grid">
+        <!-- Tiles injected by JS -->
+      </div>
+      <div class="status-text" id="status-text">
+        Tap <strong>Start Pattern</strong> and watch the holiday tiles light up!
+      </div>
+    </main>
+
+    <!-- Start / Replay & Reset Controls -->
+    <footer class="action-row">
+      <button type="button" class="primary-btn" id="start-btn">
+        <span id="start-btn-icon">▶️</span>
+        <span id="start-btn-text">Start Pattern</span>
+      </button>
+      <button type="button" class="secondary-btn" id="reset-btn" title="Restart from Round 1">
+        Restart
+      </button>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VICTORY CELEBRATION MODAL                                             -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop hidden" id="win-modal" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="modal-card pop-reveal" style="text-align: center;">
+      <div class="win-badge">🎄 Pattern Mastered</div>
+      <h2 id="win-title" style="font-size: 22px; font-weight: 900; color: #fff; margin-bottom: 6px;">
+        GINGERBREAD VAULT UNLOCKED!
+      </h2>
+      <p style="font-size: 13px; color: #cbd5e1; line-height: 1.4;">
+        You nailed the sequence! Copy the secret word below and paste it into your Goosechase mission.
+      </p>
+
+      <div class="secret-box">
+        <div class="secret-label">Secret Goosechase Passphrase</div>
+        <div class="secret-word mono" id="secret-word-output">GINGERBREAD</div>
+      </div>
+
+      <button type="button" class="copy-big-btn" id="copy-secret-btn">
+        <span id="copy-secret-icon">📋</span>
+        <span id="copy-secret-text">Copy Secret Word</span>
+      </button>
+
+      <button type="button" class="secondary-close-btn" id="close-win-btn">
+        Back to Memory Grid
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ORGANIZER PIN GATE MODAL                                              -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop hidden" id="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+    <div class="modal-card" style="max-width: 360px; border-color: #fbbf24; text-align: center;">
+      <div style="font-size: 30px; margin-bottom: 6px;">🛡️</div>
+      <h2 id="pin-modal-title" style="font-size: 18px; font-weight: 900; color: #fff; margin-bottom: 4px;">
+        Organizer Access Only
+      </h2>
+      <p style="font-size: 12px; color: #94a3b8; margin-bottom: 14px; line-height: 1.4;">
+        Enter the Organizer PIN to customize rounds, secret words, or generate Goosechase links.
+      </p>
+
+      <div class="form-group" style="text-align: left;">
+        <label class="form-label" for="pin-verify-input">Organizer PIN</label>
+        <input
+          type="password"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          id="pin-verify-input"
+          class="text-input mono"
+          style="text-align: center; font-size: 20px; letter-spacing: 0.25em; font-weight: 800;"
+          placeholder="••••"
+          autocomplete="off"
+        />
+      </div>
+
+      <div id="pin-error-msg" class="hidden" style="font-size: 12px; font-weight: 700; color: #fca5a5; margin-bottom: 10px;">
+        Incorrect PIN. Try again.
+      </div>
+
+      <div class="setup-actions" style="margin-top: 8px;">
+        <button type="button" class="btn-slate" id="cancel-pin-btn">Cancel</button>
+        <button type="button" class="btn-gold" id="submit-pin-btn">Unlock Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ORGANIZER SETUP & ULTRA-SHORT LINK GENERATOR MODAL                    -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop hidden" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="modal-card" style="border-color: #475569;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <div>
+          <h2 id="setup-title" style="font-size: 17px; font-weight: 900; color: #fff;">
+            🎅 Organizer Grid Setup
+          </h2>
+          <p style="font-size: 11px; color: #94a3b8;">
+            Configure secret word, round count &amp; Goosechase link
+          </p>
+        </div>
+        <button type="button" class="icon-btn" id="close-setup-btn" aria-label="Close Setup">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="cfg-secret">Secret Goosechase Passphrase</label>
+        <input
+          type="text"
+          id="cfg-secret"
+          class="text-input mono"
+          style="text-transform: uppercase; color: #fbbf24; font-weight: 800;"
+          placeholder="GINGERBREAD"
+        />
+      </div>
+
+      <div class="two-col">
+        <div class="form-group">
+          <label class="form-label" for="cfg-rounds">Rounds to Win (4–10)</label>
+          <input
+            type="number"
+            id="cfg-rounds"
+            class="text-input mono"
+            style="text-align: center; font-weight: 800; color: #fbbf24;"
+            min="4"
+            max="10"
+            value="7"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="cfg-strict">Mistake Rule</label>
+          <select id="cfg-strict" class="text-input" style="font-weight: 700;">
+            <option value="0">Forgiving (Replay Round)</option>
+            <option value="1">Strict (Reset to Round 1)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Change Organizer PIN Section -->
+      <div style="margin-top: 6px; padding: 11px; border-radius: 14px; background: rgba(15, 23, 42, 0.9); border: 1px solid #2d3b55;">
+        <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #fbbf24; margin-bottom: 4px;">
+          🔐 Change Organizer PIN
+        </div>
+        <p style="font-size: 11px; color: #94a3b8; line-height: 1.35; margin-bottom: 8px;">
+          Default PIN is <strong style="color: #fff;">1225</strong>. Save a new PIN locally or copy its hash to paste into <code class="mono" style="color: #cbd5e1;">DEFAULT_PIN_HASH</code>:
+        </p>
+        <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px;">
+          <input type="text" inputmode="numeric" id="cfg-new-pin" class="text-input mono" placeholder="New PIN (e.g. 2512)" />
+          <button type="button" class="btn-slate" id="save-pin-btn" style="min-height: 44px; font-size: 12px;">
+            Save PIN
+          </button>
+        </div>
+        <div id="pin-hash-box" class="hidden" style="margin-top: 8px;">
+          <div style="font-size: 10px; color: #6ee7b7; font-weight: 700; margin-bottom: 4px;">
+            ✅ PIN saved! Hash string (optional copy for HTML source):
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr auto; gap: 6px;">
+            <input type="text" id="pin-hash-field" class="text-input mono" style="font-size: 11px; min-height: 36px; color: #cbd5e1;" readonly />
+            <button type="button" class="btn-slate" id="copy-hash-btn" style="min-height: 36px; font-size: 11px; padding: 0 10px;">
+              Copy Hash
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-actions">
+        <button type="button" class="btn-slate" id="apply-preview-btn">Apply &amp; Test</button>
+        <button type="button" class="btn-gold" id="generate-link-btn">Generate Mission Link</button>
+      </div>
+
+      <div class="link-output-box hidden" id="link-output-box">
+        <div class="char-badge mono" id="link-char-badge">
+          Length: 78 / 255 chars (Goosechase Ready)
+        </div>
+        <div id="link-warning-text" class="hidden" style="font-size: 11px; color: #fca5a5; font-weight: 700; margin-bottom: 6px;">
+          Over 255 characters! Use a shorter secret word so Goosechase accepts the link.
+        </div>
+        <input type="text" id="share-url-field" class="text-input mono" style="font-size: 11px; min-height: 38px; margin-bottom: 8px;" readonly />
+        <button type="button" class="copy-big-btn" style="min-height: 44px; font-size: 13px;" id="copy-link-btn">
+          Copy Mission Link
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /**
+       * =====================================================================
+       * DETERMINISTIC PURE-JS 64-BIT PIN HASH & STORAGE CONSTANTS
+       * =====================================================================
+       */
+      const STORAGE_KEY = "jrg_gingerbread_grid_v1_settings";
+      const GOOSECHASE_MAX_URL_LEN = 255;
+      const XOR_KEY = "GB26";
+
+      function hashPin(plainText) {
+        const clean = String(plainText || "").trim();
+        let h1 = 0xdeadbeef;
+        let h2 = 0x41c6ce57;
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        const partA = (h2 >>> 0).toString(16).padStart(8, "0");
+        const partB = (h1 >>> 0).toString(16).padStart(8, "0");
+        return partA + partB;
+      }
+
+      // Default PIN "1225" hashed deterministically (never stored in plain text)
+      const DEFAULT_PIN_HASH = hashPin(String.fromCharCode(49, 50, 50, 53));
+
+      // 9 Holiday Tiles with distinct glow colors and pleasant musical notes (Hz)
+      const HOLIDAY_TILES = [
+        { emoji: "🍬", label: "Candy Cane", glow: "#f43f5e", freq: 261.63 }, // C4
+        { emoji: "🧦", label: "Stocking",   glow: "#ef4444", freq: 293.66 }, // D4
+        { emoji: "⛄", label: "Snowman",    glow: "#38bdf8", freq: 329.63 }, // E4
+        { emoji: "🔔", label: "Jingle Bell",glow: "#fbbf24", freq: 392.00 }, // G4
+        { emoji: "🍪", label: "Gingerbread",glow: "#d97706", freq: 440.00 }, // A4
+        { emoji: "🎁", label: "Gift Box",   glow: "#10b981", freq: 523.25 }, // C5
+        { emoji: "🎄", label: "Tree",       glow: "#22c55e", freq: 587.33 }, // D5
+        { emoji: "⭐", label: "Star",       glow: "#fde047", freq: 659.25 }, // E5
+        { emoji: "🦌", label: "Reindeer",   glow: "#fb923c", freq: 783.99 }  // G5
+      ];
+
+      /**
+       * Core Application State Object
+       */
+      const state = {
+        sequence: [],
+        playerStep: 0,
+        round: 1,
+        targetRounds: 7,
+        strictMode: false,
+        isPlayingSequence: false,
+        isPlayerTurn: false,
+        isLocked: false,
+        soundEnabled: true,
+        secretWord: "GINGERBREAD",
+        pinHash: DEFAULT_PIN_HASH
+      };
+
+      let isMissionLinkMode = false;
+      let isOrganizerUnlocked = false;
+      let playbackTimers = [];
+      let tapCount = 0;
+      let tapTimer = null;
+      let audioCtx = null;
+
+      // DOM References
+      const tileGrid = document.getElementById("tile-grid");
+      const roundLabel = document.getElementById("round-label");
+      const turnPill = document.getElementById("turn-pill");
+      const pipsRow = document.getElementById("pips-row");
+      const statusText = document.getElementById("status-text");
+      const startBtn = document.getElementById("start-btn");
+      const startBtnIcon = document.getElementById("start-btn-icon");
+      const startBtnText = document.getElementById("start-btn-text");
+      const resetBtn = document.getElementById("reset-btn");
+      const soundToggleBtn = document.getElementById("sound-toggle-btn");
+      const openSetupBtn = document.getElementById("open-setup-btn");
+      const brandTapTarget = document.getElementById("brand-tap-target");
+
+      // Win Modal
+      const winModal = document.getElementById("win-modal");
+      const secretWordOutput = document.getElementById("secret-word-output");
+      const copySecretBtn = document.getElementById("copy-secret-btn");
+      const copySecretIcon = document.getElementById("copy-secret-icon");
+      const copySecretText = document.getElementById("copy-secret-text");
+      const closeWinBtn = document.getElementById("close-win-btn");
+
+      // PIN Gate Modal
+      const pinModal = document.getElementById("pin-modal");
+      const pinVerifyInput = document.getElementById("pin-verify-input");
+      const pinErrorMsg = document.getElementById("pin-error-msg");
+      const cancelPinBtn = document.getElementById("cancel-pin-btn");
+      const submitPinBtn = document.getElementById("submit-pin-btn");
+
+      // Organizer Setup Modal
+      const setupModal = document.getElementById("setup-modal");
+      const closeSetupBtn = document.getElementById("close-setup-btn");
+      const cfgSecret = document.getElementById("cfg-secret");
+      const cfgRounds = document.getElementById("cfg-rounds");
+      const cfgStrict = document.getElementById("cfg-strict");
+      const cfgNewPin = document.getElementById("cfg-new-pin");
+      const savePinBtn = document.getElementById("save-pin-btn");
+      const pinHashBox = document.getElementById("pin-hash-box");
+      const pinHashField = document.getElementById("pin-hash-field");
+      const copyHashBtn = document.getElementById("copy-hash-btn");
+      const applyPreviewBtn = document.getElementById("apply-preview-btn");
+      const generateLinkBtn = document.getElementById("generate-link-btn");
+      const linkOutputBox = document.getElementById("link-output-box");
+      const linkCharBadge = document.getElementById("link-char-badge");
+      const linkWarningText = document.getElementById("link-warning-text");
+      const shareUrlField = document.getElementById("share-url-field");
+      const copyLinkBtn = document.getElementById("copy-link-btn");
+
+      /**
+       * =====================================================================
+       * COMPACT XOR + URL-SAFE BASE64 CODEC (`?g=`) & STORAGE
+       * =====================================================================
+       */
+      function xorBytes(bytes, keyStr) {
+        const out = new Uint8Array(bytes.length);
+        for (let i = 0; i < bytes.length; i++) {
+          out[i] = bytes[i] ^ keyStr.charCodeAt(i % keyStr.length);
+        }
+        return out;
+      }
+
+      function bytesToUrlBase64(bytes) {
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) {
+          bin += String.fromCharCode(bytes[i]);
+        }
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function urlBase64ToBytes(encoded) {
+        let b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      function encodeMissionPayload(targetRounds, strictMode, secretWord) {
+        const rounds = Math.min(10, Math.max(4, parseInt(targetRounds, 10) || 7));
+        const strictFlag = strictMode ? 1 : 0;
+        const cleanWord = String(secretWord || "GINGERBREAD").replace(/\|/g, "/").trim().toUpperCase() || "GINGERBREAD";
+        const rawPipe = `${rounds}|${strictFlag}|${cleanWord}`;
+        const utf8 = new TextEncoder().encode(rawPipe);
+        return bytesToUrlBase64(xorBytes(utf8, XOR_KEY));
+      }
+
+      function decodeMissionPayload(encoded) {
+        try {
+          const scrambled = urlBase64ToBytes(encoded);
+          const rawPipe = new TextDecoder().decode(xorBytes(scrambled, XOR_KEY));
+          const parts = rawPipe.split("|");
+          if (parts.length >= 3) {
+            const parsedRounds = parseInt(parts[0], 10);
+            const targetRounds = Number.isNaN(parsedRounds) ? 7 : Math.min(10, Math.max(4, parsedRounds));
+            const strictMode = parts[1] === "1";
+            const secretWord = (parts.slice(2).join("|") || "GINGERBREAD").trim().toUpperCase();
+            return { targetRounds, strictMode, secretWord };
+          }
+        } catch (err) {
+          // Invalid or tampered ?g= parameter
+        }
+        return null;
+      }
+
+      function loadSettings() {
+        // 1. Load saved local settings (including custom organizer PIN hash & sound preference)
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (saved && typeof saved === "object") {
+              if (typeof saved.targetRounds === "number") {
+                state.targetRounds = Math.min(10, Math.max(4, saved.targetRounds));
+              }
+              if (typeof saved.strictMode === "boolean") {
+                state.strictMode = saved.strictMode;
+              }
+              if (typeof saved.secretWord === "string" && saved.secretWord.trim()) {
+                state.secretWord = saved.secretWord.trim().toUpperCase();
+              }
+              if (typeof saved.pinHash === "string" && saved.pinHash.length >= 8) {
+                state.pinHash = saved.pinHash;
+              }
+              if (typeof saved.soundEnabled === "boolean") {
+                state.soundEnabled = saved.soundEnabled;
+              }
+            }
+          }
+        } catch (err) {
+          // Ignore storage errors in private mode or sandboxed iframes
+        }
+
+        // 2. Check URL ?g= parameter (takes priority for mission parameters & hides gear button)
+        const params = new URLSearchParams(window.location.search);
+        const gParam = params.get("g");
+        if (gParam) {
+          const decoded = decodeMissionPayload(gParam);
+          if (decoded) {
+            state.targetRounds = decoded.targetRounds;
+            state.strictMode = decoded.strictMode;
+            state.secretWord = decoded.secretWord;
+            isMissionLinkMode = true;
+            openSetupBtn.style.display = "none";
+          }
+        }
+      }
+
+      function saveSettings() {
+        try {
+          const payload = {
+            targetRounds: state.targetRounds,
+            strictMode: state.strictMode,
+            secretWord: state.secretWord,
+            pinHash: state.pinHash,
+            soundEnabled: state.soundEnabled
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      /**
+       * =====================================================================
+       * WEB AUDIO API CHIMES & BUZZER
+       * =====================================================================
+       */
+      function ensureAudio() {
+        if (!state.soundEnabled) return null;
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            audioCtx = new AudioCtx();
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTileTone(tileIdx, durationSec = 0.24) {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio) return;
+
+        const tile = HOLIDAY_TILES[tileIdx] || HOLIDAY_TILES[0];
+        const now = ctxAudio.currentTime;
+
+        const osc = ctxAudio.createOscillator();
+        const overtone = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(tile.freq, now);
+
+        overtone.type = "triangle";
+        overtone.frequency.setValueAtTime(tile.freq * 2, now);
+
+        const overGain = ctxAudio.createGain();
+        overGain.gain.setValueAtTime(0.05, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+        osc.connect(gain);
+        overtone.connect(overGain);
+        overGain.connect(gain);
+        gain.connect(ctxAudio.destination);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + durationSec + 0.02);
+        overtone.stop(now + durationSec + 0.02);
+      }
+
+      function playErrorBuzzer() {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio) return;
+
+        const now = ctxAudio.currentTime;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.linearRampToValueAtTime(98, now + 0.28);
+
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.32);
+      }
+
+      function playVictoryFanfare() {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio) return;
+
+        // Festive sleigh-bell major arpeggio: C5, E5, G5, C6
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const start = ctxAudio.currentTime + i * 0.095;
+          const osc = ctxAudio.createOscillator();
+          const gain = ctxAudio.createGain();
+
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.25, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+
+          osc.connect(gain);
+          gain.connect(ctxAudio.destination);
+
+          osc.start(start);
+          osc.stop(start + 0.48);
+        });
+      }
+
+      /**
+       * =====================================================================
+       * GRID RENDERING & UI SYNC
+       * =====================================================================
+       */
+      function buildTileGrid() {
+        tileGrid.innerHTML = "";
+        HOLIDAY_TILES.forEach((tile, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "holiday-tile";
+          btn.dataset.index = String(idx);
+          btn.style.setProperty("--tile-glow", tile.glow);
+          btn.setAttribute("aria-label", tile.label);
+
+          btn.innerHTML = `
+            <span class="tile-emoji">${tile.emoji}</span>
+            <span class="tile-label">${tile.label}</span>
+          `;
+
+          btn.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            handleTilePress(idx);
+          });
+
+          tileGrid.appendChild(btn);
+        });
+      }
+
+      function renderProgressUI() {
+        roundLabel.textContent = `Round ${state.round} of ${state.targetRounds}`;
+        pipsRow.innerHTML = "";
+        for (let r = 1; r <= state.targetRounds; r++) {
+          const pip = document.createElement("div");
+          pip.className = "pip";
+          if (r < state.round || (state.isLocked && state.round === state.targetRounds)) {
+            pip.classList.add("done");
+          } else if (r === state.round) {
+            pip.classList.add("current");
+          }
+          pipsRow.appendChild(pip);
+        }
+      }
+
+      function setTurnBadge(text, mode = "") {
+        turnPill.textContent = text;
+        turnPill.className = "turn-pill" + (mode ? " " + mode : "");
+      }
+
+      function setStatusMessage(html, type = "") {
+        statusText.innerHTML = html;
+        statusText.className = "status-text" + (type ? " " + type : "");
+      }
+
+      function syncSoundIcon() {
+        soundToggleBtn.textContent = state.soundEnabled ? "🔊" : "🔇";
+      }
+
+      function flashTile(tileIdx, durationMs = 300) {
+        const tileEl = tileGrid.children[tileIdx];
+        if (!tileEl) return;
+        tileEl.classList.add("lit");
+        playTileTone(tileIdx, Math.max(0.18, durationMs / 1000));
+
+        const t = setTimeout(() => {
+          tileEl.classList.remove("lit");
+        }, durationMs);
+        playbackTimers.push(t);
+      }
+
+      function clearPlaybackTimers() {
+        playbackTimers.forEach((id) => clearTimeout(id));
+        playbackTimers = [];
+        Array.from(tileGrid.children).forEach((el) => el.classList.remove("lit"));
+      }
+
+      /**
+       * =====================================================================
+       * GAMEPLAY SEQUENCE ENGINE
+       * =====================================================================
+       */
+      function randomTileIndex(prevIdx = -1) {
+        let next = Math.floor(Math.random() * HOLIDAY_TILES.length);
+        // Avoid repeating the same tile 3 times in a row for fun variety
+        if (next === prevIdx && Math.random() < 0.65) {
+          next = (next + 1 + Math.floor(Math.random() * (HOLIDAY_TILES.length - 1))) % HOLIDAY_TILES.length;
+        }
+        return next;
+      }
+
+      function initNewGame(autoStart = false) {
+        clearPlaybackTimers();
+        state.sequence = [];
+        state.playerStep = 0;
+        state.round = 1;
+        state.isPlayingSequence = false;
+        state.isPlayerTurn = false;
+        state.isLocked = false;
+
+        // Seed Round 1
+        state.sequence.push(randomTileIndex(-1));
+
+        renderProgressUI();
+        setTurnBadge("Ready to Start");
+        startBtn.disabled = false;
+        startBtnIcon.textContent = "▶️";
+        startBtnText.textContent = "Start Pattern";
+        setStatusMessage("Tap <strong>Start Pattern</strong> and watch the holiday tiles light up!");
+
+        if (autoStart) {
+          playRoundSequence();
+        }
+      }
+
+      function getStepIntervalMs(roundNum) {
+        // Progressive speed-up: 560ms on Round 1 down to 330ms on Rounds 7+
+        return Math.max(330, 560 - (roundNum - 1) * 38);
+      }
+
+      function playRoundSequence() {
+        clearPlaybackTimers();
+        state.isPlayingSequence = true;
+        state.isPlayerTurn = false;
+        state.playerStep = 0;
+
+        renderProgressUI();
+        setTurnBadge("👀 Watch Pattern", "watching");
+        startBtn.disabled = true;
+        startBtnIcon.textContent = "👀";
+        startBtnText.textContent = "Watching...";
+        setStatusMessage(`Memorize the ${state.sequence.length}-step holiday sequence...`);
+
+        const stepMs = getStepIntervalMs(state.round);
+        const litMs = Math.round(stepMs * 0.64);
+
+        state.sequence.forEach((tileIdx, idx) => {
+          const triggerAt = 320 + idx * stepMs;
+          const timerId = setTimeout(() => {
+            flashTile(tileIdx, litMs);
+          }, triggerAt);
+          playbackTimers.push(timerId);
+        });
+
+        const totalTime = 320 + state.sequence.length * stepMs + 120;
+        const doneTimer = setTimeout(() => {
+          state.isPlayingSequence = false;
+          state.isPlayerTurn = true;
+          setTurnBadge("🫵 Your Turn", "playing");
+          startBtn.disabled = false;
+          startBtnIcon.textContent = "🔁";
+          startBtnText.textContent = "Replay Pattern";
+          setStatusMessage(`Tap the ${state.sequence.length} tiles in the exact order!`);
+        }, totalTime);
+        playbackTimers.push(doneTimer);
+      }
+
+      function handleTilePress(tileIdx) {
+        ensureAudio();
+
+        // If game hasn't started yet, allow tapping Start automatically or previewing
+        if (!state.isPlayerTurn || state.isPlayingSequence || state.isLocked) {
+          return;
+        }
+
+        if (navigator.vibrate) {
+          try { navigator.vibrate(25); } catch (e) {}
+        }
+
+        const expectedIdx = state.sequence[state.playerStep];
+
+        if (tileIdx === expectedIdx) {
+          // Correct tile!
+          flashTile(tileIdx, 240);
+          state.playerStep += 1;
+
+          if (state.playerStep >= state.sequence.length) {
+            // Completed the current round!
+            state.isPlayerTurn = false;
+
+            if (state.round >= state.targetRounds) {
+              // Won the entire game!
+              state.isLocked = true;
+              renderProgressUI();
+              setTurnBadge("🎉 Unlocked!", "playing");
+              setStatusMessage("🎉 Amazing! All rounds cleared!", "success");
+              startBtnIcon.textContent = "🏆";
+              startBtnText.textContent = "View Secret Word";
+
+              if (navigator.vibrate) {
+                try { navigator.vibrate([50, 40, 50, 40, 140]); } catch (e) {}
+              }
+              playVictoryFanfare();
+              launchConfetti();
+              setTimeout(showWinModal, 420);
+            } else {
+              // Advance to next round
+              const prevRound = state.round;
+              state.round += 1;
+              const lastTile = state.sequence[state.sequence.length - 1];
+              state.sequence.push(randomTileIndex(lastTile));
+
+              renderProgressUI();
+              setTurnBadge("✨ Round Cleared!", "playing");
+              setStatusMessage(`Round ${prevRound} cleared! Get ready for Round ${state.round}...`, "success");
+
+              const nextTimer = setTimeout(() => {
+                playRoundSequence();
+              }, 850);
+              playbackTimers.push(nextTimer);
+            }
+          } else {
+            const remaining = state.sequence.length - state.playerStep;
+            setStatusMessage(`Nice! ${remaining} more ${remaining === 1 ? "tile" : "tiles"} to go...`);
+          }
+        } else {
+          // Wrong tile!
+          state.isPlayerTurn = false;
+          playErrorBuzzer();
+          if (navigator.vibrate) {
+            try { navigator.vibrate([60, 40, 90]); } catch (e) {}
+          }
+
+          tileGrid.classList.remove("shake");
+          void tileGrid.offsetWidth;
+          tileGrid.classList.add("shake");
+
+          setTurnBadge("❌ Wrong Tile", "error");
+
+          if (state.strictMode) {
+            setStatusMessage("Oops! Strict mode active — resetting back to Round 1...", "error");
+            const resetTimer = setTimeout(() => {
+              state.round = 1;
+              state.sequence = [randomTileIndex(-1)];
+              playRoundSequence();
+            }, 1150);
+            playbackTimers.push(resetTimer);
+          } else {
+            setStatusMessage("Oops! Watch the pattern again...", "error");
+            const replayTimer = setTimeout(() => {
+              playRoundSequence();
+            }, 1100);
+            playbackTimers.push(replayTimer);
+          }
+        }
+      }
+
+      startBtn.addEventListener("click", () => {
+        ensureAudio();
+        if (state.isLocked) {
+          showWinModal();
+          return;
+        }
+        if (!state.isPlayingSequence) {
+          playRoundSequence();
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        ensureAudio();
+        initNewGame(false);
+      });
+
+      soundToggleBtn.addEventListener("click", () => {
+        state.soundEnabled = !state.soundEnabled;
+        syncSoundIcon();
+        saveSettings();
+        if (state.soundEnabled) {
+          playTileTone(3, 0.16);
+        }
+      });
+
+      /**
+       * =====================================================================
+       * VICTORY MODAL, CLIPBOARD COPY & CONFETTI CELEBRATION
+       * =====================================================================
+       */
+      function showWinModal() {
+        secretWordOutput.textContent = state.secretWord;
+        winModal.classList.remove("hidden");
+      }
+
+      function copyTextToClipboard(text, onSuccess) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onSuccess).catch(() => {
+            fallbackCopy(text, onSuccess);
+          });
+        } else {
+          fallbackCopy(text, onSuccess);
+        }
+      }
+
+      function fallbackCopy(text, onSuccess) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, 99999);
+        try {
+          document.execCommand("copy");
+        } catch (e) {}
+        document.body.removeChild(ta);
+        onSuccess();
+      }
+
+      copySecretBtn.addEventListener("click", () => {
+        copyTextToClipboard(state.secretWord, () => {
+          copySecretIcon.textContent = "✅";
+          copySecretText.textContent = "Copied! Paste in Goosechase";
+          setTimeout(() => {
+            copySecretIcon.textContent = "📋";
+            copySecretText.textContent = "Copy Secret Word";
+          }, 2600);
+        });
+      });
+
+      closeWinBtn.addEventListener("click", () => {
+        winModal.classList.add("hidden");
+      });
+
+      function launchConfetti() {
+        const cCanvas = document.getElementById("confetti-canvas");
+        const cCtx = cCanvas.getContext("2d");
+        cCanvas.width = window.innerWidth;
+        cCanvas.height = window.innerHeight;
+
+        const colors = ["#fbbf24", "#10b981", "#ef4444", "#38bdf8", "#f472b6", "#ffffff"];
+        const pieces = Array.from({ length: 85 }, () => ({
+          x: Math.random() * cCanvas.width,
+          y: -20 - Math.random() * cCanvas.height * 0.4,
+          w: 6 + Math.random() * 6,
+          h: 8 + Math.random() * 8,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4.2,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.18,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        }));
+
+        let frameCount = 0;
+        function tick() {
+          frameCount += 1;
+          cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+
+          let active = false;
+          for (const p of pieces) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            if (p.y < cCanvas.height + 30) active = true;
+
+            cCtx.save();
+            cCtx.translate(p.x, p.y);
+            cCtx.rotate(p.rot);
+            cCtx.fillStyle = p.color;
+            cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            cCtx.restore();
+          }
+
+          if (active && frameCount < 190) {
+            requestAnimationFrame(tick);
+          } else {
+            cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      /**
+       * =====================================================================
+       * PIN-LOCKED ORGANIZER SETUP & ULTRA-SHORT LINK GENERATOR
+       * =====================================================================
+       */
+      function requestOrganizerAccess() {
+        if (isOrganizerUnlocked) {
+          openSetupModal();
+          return;
+        }
+        pinVerifyInput.value = "";
+        pinErrorMsg.classList.add("hidden");
+        pinModal.classList.remove("hidden");
+        setTimeout(() => pinVerifyInput.focus(), 80);
+      }
+
+      function verifyOrganizerPin() {
+        const entered = pinVerifyInput.value.trim();
+        if (!entered) {
+          pinErrorMsg.textContent = "Please enter the Organizer PIN.";
+          pinErrorMsg.classList.remove("hidden");
+          return;
+        }
+
+        if (hashPin(entered) === (state.pinHash || DEFAULT_PIN_HASH)) {
+          isOrganizerUnlocked = true;
+          pinModal.classList.add("hidden");
+          openSetupModal();
+        } else {
+          playErrorBuzzer();
+          pinErrorMsg.textContent = "Incorrect PIN. Try again.";
+          pinErrorMsg.classList.remove("hidden");
+          pinVerifyInput.value = "";
+          pinVerifyInput.focus();
+        }
+      }
+
+      submitPinBtn.addEventListener("click", verifyOrganizerPin);
+      pinVerifyInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          verifyOrganizerPin();
+        }
+      });
+
+      cancelPinBtn.addEventListener("click", () => {
+        pinModal.classList.add("hidden");
+      });
+
+      openSetupBtn.addEventListener("click", requestOrganizerAccess);
+
+      // 5 rapid taps on header title opens Organizer PIN prompt even when ?g= hides the gear icon
+      brandTapTarget.addEventListener("click", () => {
+        tapCount += 1;
+        clearTimeout(tapTimer);
+        if (tapCount >= 5) {
+          tapCount = 0;
+          requestOrganizerAccess();
+        } else {
+          tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+        }
+      });
+
+      function openSetupModal() {
+        cfgSecret.value = state.secretWord;
+        cfgRounds.value = state.targetRounds;
+        cfgStrict.value = state.strictMode ? "1" : "0";
+        cfgNewPin.value = "";
+        pinHashBox.classList.add("hidden");
+        updateGeneratedLinkPreview(false);
+        setupModal.classList.remove("hidden");
+      }
+
+      closeSetupBtn.addEventListener("click", () => {
+        setupModal.classList.add("hidden");
+      });
+
+      savePinBtn.addEventListener("click", () => {
+        const rawPin = cfgNewPin.value.trim();
+        if (rawPin.length < 4) {
+          pinHashField.value = "Enter at least 4 digits.";
+          pinHashBox.classList.remove("hidden");
+          return;
+        }
+        const newHash = hashPin(rawPin);
+        state.pinHash = newHash;
+        saveSettings();
+        pinHashField.value = newHash;
+        pinHashBox.classList.remove("hidden");
+      });
+
+      copyHashBtn.addEventListener("click", () => {
+        copyTextToClipboard(pinHashField.value, () => {
+          copyHashBtn.textContent = "Copied!";
+          setTimeout(() => {
+            copyHashBtn.textContent = "Copy Hash";
+          }, 2000);
+        });
+      });
+
+      function readFormValues() {
+        const rounds = Math.min(10, Math.max(4, parseInt(cfgRounds.value, 10) || 7));
+        const strict = cfgStrict.value === "1";
+        const secret = (cfgSecret.value.trim() || "GINGERBREAD").toUpperCase();
+        return { rounds, strict, secret };
+      }
+
+      function updateGeneratedLinkPreview(showBox = true) {
+        const { rounds, strict, secret } = readFormValues();
+        const encoded = encodeMissionPayload(rounds, strict, secret);
+        const baseUrl = window.location.origin + window.location.pathname;
+        const shareUrl = `${baseUrl}?g=${encoded}`;
+        const len = shareUrl.length;
+        const isOver = len > GOOSECHASE_MAX_URL_LEN;
+
+        shareUrlField.value = shareUrl;
+
+        if (isOver) {
+          linkOutputBox.classList.add("over-limit");
+          linkCharBadge.classList.add("over");
+          linkCharBadge.textContent = `Length: ${len} / ${GOOSECHASE_MAX_URL_LEN} chars (Over Limit!)`;
+          linkWarningText.classList.remove("hidden");
+          copyLinkBtn.disabled = true;
+          copyLinkBtn.textContent = "Link Over 255 Chars — Shorten Secret";
+        } else {
+          linkOutputBox.classList.remove("over-limit");
+          linkCharBadge.classList.remove("over");
+          linkCharBadge.textContent = `Length: ${len} / ${GOOSECHASE_MAX_URL_LEN} chars (Goosechase Ready)`;
+          linkWarningText.classList.add("hidden");
+          copyLinkBtn.disabled = false;
+          copyLinkBtn.textContent = "Copy Mission Link";
+        }
+
+        if (showBox) {
+          linkOutputBox.classList.remove("hidden");
+        }
+      }
+
+      [cfgSecret, cfgRounds, cfgStrict].forEach((el) => {
+        el.addEventListener("input", () => {
+          if (!linkOutputBox.classList.contains("hidden")) {
+            updateGeneratedLinkPreview(true);
+          }
+        });
+        el.addEventListener("change", () => {
+          if (!linkOutputBox.classList.contains("hidden")) {
+            updateGeneratedLinkPreview(true);
+          }
+        });
+      });
+
+      applyPreviewBtn.addEventListener("click", () => {
+        const { rounds, strict, secret } = readFormValues();
+        state.targetRounds = rounds;
+        state.strictMode = strict;
+        state.secretWord = secret;
+        saveSettings();
+        initNewGame(false);
+        setupModal.classList.add("hidden");
+      });
+
+      generateLinkBtn.addEventListener("click", () => {
+        const { rounds, strict, secret } = readFormValues();
+        state.targetRounds = rounds;
+        state.strictMode = strict;
+        state.secretWord = secret;
+        saveSettings();
+        initNewGame(false);
+        updateGeneratedLinkPreview(true);
+      });
+
+      copyLinkBtn.addEventListener("click", () => {
+        if (copyLinkBtn.disabled) return;
+        copyTextToClipboard(shareUrlField.value, () => {
+          copyLinkBtn.textContent = "✅ Mission Link Copied!";
+          setTimeout(() => {
+            copyLinkBtn.textContent = "Copy Mission Link";
+          }, 2500);
+        });
+      });
+
+      // Boot Application
+      loadSettings();
+      syncSoundIcon();
+      buildTileGrid();
+      initNewGame(false);
+    })();
+  </script>
+</body>
+</html>
